@@ -183,6 +183,30 @@ h1{letter-spacing:.12em}
 h2{letter-spacing:0}
 .sub,.gm{font-weight:800}
 .ch b{font-family:"Noto Serif KR","Batang","Nanum Myeongjo",serif;font-weight:700;letter-spacing:0}
+
+/* ===== 오행 기어 분포도 ===== */
+.gearwrap{width:100%;overflow:hidden}
+.gearwrap svg{display:block;width:100%;height:auto;max-height:780px;margin:0 auto}
+.gear-spin{transform-origin:0 0;animation:gspin linear infinite}
+.belt-dash{animation:bflow .4s linear infinite}
+@keyframes bflow{to{stroke-dashoffset:-16}}
+.gear-sh{filter:drop-shadow(0 5px 5px rgba(0,0,0,.35))}
+.belt-sh{filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+@keyframes gspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.gear-spin,.belt-dash{animation:none}}
+.gear-over{filter:drop-shadow(0 0 9px currentColor) drop-shadow(0 5px 5px rgba(0,0,0,.35))}
+.gchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.gchip{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);font-size:.88rem;background:var(--card)}
+.gchip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.gchip b{font-weight:700}
+.gchip em{font-style:normal;font-weight:700;font-size:.78rem;padding:1px 7px;border-radius:9px;color:#fff}
+.gchip em.over{background:var(--fire)}.gchip em.lack{background:var(--metal)}.gchip em.ok{background:var(--wood)}.gchip em.me{background:var(--gold);color:var(--bg)}
+.gsizes{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.gsz{display:flex;flex-direction:column;align-items:center;font-size:.75rem;color:var(--sub);opacity:.75}
+.gsz.on{opacity:1;color:var(--ink);font-weight:700}
+.gleg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:10px;font-size:.82rem;color:var(--sub)}
+.gleg span{display:flex;align-items:center;gap:6px}
+.gnote{text-align:center;font-size:.82rem;color:var(--sub);margin-top:8px}
 </style>
 </head>
 <body>
@@ -364,6 +388,115 @@ h2{letter-spacing:0}
 const STEM=[['甲','갑'],['乙','을'],['丙','병'],['丁','정'],['戊','무'],['己','기'],['庚','경'],['辛','신'],['壬','임'],['癸','계']];
 const BR=[['子','자'],['丑','축'],['寅','인'],['卯','묘'],['辰','진'],['巳','사'],['午','오'],['未','미'],['申','신'],['酉','유'],['戌','술'],['亥','해']];
 const EL=[{k:'wood',n:'목'},{k:'fire',n:'화'},{k:'earth',n:'토'},{k:'metal',n:'금'},{k:'water',n:'수'}];
+
+// ===== 오행 분포: 오각형 고정 배치 + 벨트 연결 (입체 기어) =====
+// 개수 = 기어 크기, 0개 = 기어 없는 축, 이웃한 기어 쌍마다 개별 벨트로 이어져 같은 방향으로 돕니다.
+function renderGears(cnt,me,meH){
+  const M=52/7, total=cnt.reduce((a,b)=>a+b,0)||1, KEY=['wood','fire','earth','metal','water'];
+  const RP=235, AX=18, D=Math.PI/180;
+  const SZ=c=>c===0?AX:26*Math.min(c,8), R=cnt.map(SZ);        // 벨트가 감기는 반지름
+  const pos=[0,1,2,3,4].map(i=>({x:RP*Math.cos((-162+72*i)*D),y:RP*Math.sin((-162+72*i)*D)}));   // 목이 위, 시계방향 상생 순서
+  // --- 벨트: 이웃한 기어 쌍(목-화, 화-토, 토-금, 금-수, 수-목)마다 각각의 폐곡선 벨트
+  const f=v=>v.toFixed(1);
+  const belts=[0,1,2,3,4].map(i=>{
+    const j=(i+1)%5, dx=pos[j].x-pos[i].x, dy=pos[j].y-pos[i].y, d=Math.hypot(dx,dy), ux=dx/d, uy=dy/d;
+    const k=(R[i]-R[j])/d, q=Math.sqrt(1-k*k);
+    const n1={x:uy*q+ux*k,y:-ux*q+uy*k}, n2={x:-uy*q+ux*k,y:ux*q+uy*k};
+    const A1=[pos[i].x+R[i]*n1.x,pos[i].y+R[i]*n1.y], B1=[pos[j].x+R[j]*n1.x,pos[j].y+R[j]*n1.y];
+    const B2=[pos[j].x+R[j]*n2.x,pos[j].y+R[j]*n2.y], A2=[pos[i].x+R[i]*n2.x,pos[i].y+R[i]*n2.y];
+    const P=a=>f(a[0])+','+f(a[1]);
+    return `M${P(A1)}L${P(B1)}A${R[j]},${R[j]} 0 ${k<0?1:0} 1 ${P(B2)}L${P(A2)}A${R[i]},${R[i]} 0 ${k>0?1:0} 1 ${P(A1)}Z`;
+  });
+  // --- 화면 범위
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  pos.forEach((p,i)=>{const r=R[i]+(cnt[i]===0?105:cnt[i]===1?(i===me?135:100):(i===me?M+86:M+8));x0=Math.min(x0,p.x-r);x1=Math.max(x1,p.x+r);y0=Math.min(y0,p.y-r);y1=Math.max(y1,p.y+r);});
+  const pad=16, W=x1-x0+pad*2, H=y1-y0+pad*2, ox=-x0+pad, oy=-y0+pad;
+  const gearPath=(n,r)=>{
+    const ro=r+M*0.9, rr=r-M*1.1, p=2*Math.PI/n, ff=(a,rad)=>(Math.cos(a)*rad).toFixed(2)+','+(Math.sin(a)*rad).toFixed(2);
+    let d='';
+    for(let k=0;k<n;k++){const c=k*p;
+      d+=(k?'L':'M')+ff(c-0.25*p,rr)+'L'+ff(c-0.13*p,ro)+'L'+ff(c+0.13*p,ro)+'L'+ff(c+0.25*p,rr)+'A'+rr.toFixed(2)+','+rr.toFixed(2)+' 0 0 1 '+ff(c+0.75*p,rr);}
+    return d+'Z';
+  };
+  const dk=v=>`color-mix(in srgb,${v} 58%,#000)`;
+  const V=0.025;   // 벨트 속도에 맞춘 회전 주기 계수: 한 바퀴 = 2πr / v (v = 40)
+  const meTxt='나 · 일간 '+(meH||'');
+  const pill=(x,y)=>`<g transform="translate(${f(x)},${f(y)})"><rect x="-56" y="-15" width="112" height="30" rx="15" fill="var(--gold)"/><text y="6" text-anchor="middle" font-size="16" font-weight="800" fill="var(--bg)">${meTxt}</text></g>`;
+  let gears='',hubs='';
+  EL.forEach((e,i)=>{
+    const c=cnt[i], st=c===0?'lack':c>=3?'over':'ok', v='var(--'+KEY[i]+')', r=R[i];
+    const dur=(2*Math.PI*r*V).toFixed(2);
+    const tr=`translate(${f(pos[i].x+ox)},${f(pos[i].y+oy)})`;
+    if(st==='lack'){   // 기어 없는 축: 금속 축 + 오행색 링
+      gears+=`<g transform="${tr}" class="gear-sh"><circle r="${AX+6}" fill="none" stroke="${v}" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <circle r="${AX}" fill="var(--metal)" stroke="${dk('var(--metal)')}" stroke-width="2"/>
+        <g class="gear-spin" style="animation-duration:${dur}s"><rect x="-${AX-4}" y="-2.5" width="${2*(AX-4)}" height="5" rx="2" fill="${dk('var(--metal)')}"/><rect x="-2.5" y="-${AX-4}" width="5" height="${2*(AX-4)}" rx="2" fill="${dk('var(--metal)')}"/></g>
+        <circle r="${AX}" fill="url(#gshade)"/><circle r="3.5" fill="var(--card)" stroke="${dk('var(--metal)')}" stroke-width="1.2"/></g>`;
+      const ang=(-162+72*i)*D, lx=pos[i].x+Math.cos(ang)*(AX+40)+ox, ly=pos[i].y+Math.sin(ang)*(AX+40)+oy;
+      hubs+=`<text x="${f(lx)}" y="${f(ly-1)}" text-anchor="middle" font-size="22" font-weight="800" fill="${v}">${e.n}</text>
+             <text x="${f(lx)}" y="${f(ly+22)}" text-anchor="middle" font-size="20" font-weight="800" fill="var(--ink)">0개</text>`;
+      return;
+    }
+    const n=Math.round(2*r/M), rr=r-M*1.1, hr=c===1?r*0.3:Math.max(r*0.5,28), nh=c===1?0:r>=120?8:6;
+    const mid=(hr+rr*0.86)/2, hole=(rr*0.86-hr)/2*0.7;
+    const holes=Array.from({length:nh},(_,k)=>{const a=k*2*Math.PI/nh+Math.PI/nh;return `<circle cx="${f(Math.cos(a)*mid)}" cy="${f(Math.sin(a)*mid)}" r="${f(hole)}" fill="var(--card)" style="stroke:${dk(v)}" stroke-width="2"/>`;}).join('');
+    gears+=`<g transform="${tr}" style="color:${v}" class="gear-sh${st==='over'?' gear-over':''}"><g class="gear-spin" style="animation-duration:${dur}s">
+      <path d="${gearPath(n,r)}" fill="${v}" style="stroke:${dk(v)}" stroke-width="2" stroke-linejoin="round"/>
+      <circle r="${f(rr*0.93)}" fill="none" style="stroke:${dk(v)}" stroke-opacity=".45" stroke-width="2.5"/>
+      <circle r="${f(rr*0.9)}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>${holes}</g>
+      <circle r="${f(rr)}" fill="url(#gshade)"/>${i===me?`<circle r="${f(r+M*0.9+3)}" fill="none" stroke="var(--gold)" stroke-width="2.5"/><circle r="${f(r+M*0.9+8)}" fill="none" stroke="var(--gold)" stroke-width="4" stroke-dasharray="1 7" stroke-linecap="round"/>`:''}</g>`;
+    const fs=Math.max(18,r*0.3), cf=Math.max(18,r*0.24);
+    if(c===1){   // 1개는 기어가 작아 글자가 들어가지 않으므로 바깥쪽에 표시
+      const ang=(-162+72*i)*D, lx=pos[i].x+Math.cos(ang)*(r+M+42)+ox, ly=pos[i].y+Math.sin(ang)*(r+M+42)+oy;
+      hubs+=`<g transform="${tr}"><circle r="${f(hr)}" fill="var(--card)" style="stroke:${dk(v)}" stroke-width="1.5"/><circle r="${f(hr-3)}" fill="none" stroke="${v}" stroke-width="2"/></g>
+        <text x="${f(lx)}" y="${f(ly-1)}" text-anchor="middle" font-size="22" font-weight="800" fill="${v}">${e.n}</text>
+        <text x="${f(lx)}" y="${f(ly+22)}" text-anchor="middle" font-size="20" font-weight="800" fill="var(--ink)">${c}개</text>${i===me?pill(lx,ly+50):''}`;
+    }else{
+      hubs+=`<g transform="${tr}"><circle r="${f(hr)}" fill="var(--card)" style="stroke:${dk(v)}" stroke-width="1.5"/><circle r="${f(hr-3)}" fill="none" stroke="${v}" stroke-width="3"/>
+      <text y="${f(-fs*0.05)}" text-anchor="middle" font-size="${f(fs)}" font-weight="800" fill="${v}">${e.n}</text>
+      <text y="${f(fs*0.1+cf*0.95)}" text-anchor="middle" font-size="${f(cf)}" font-weight="800" fill="var(--ink)">${c}개</text></g>${i===me?(()=>{const ang=(-162+72*i)*D;return pill(pos[i].x+Math.cos(ang)*(r+M+36)+ox,pos[i].y+Math.sin(ang)*(r+M+36)+oy);})():''}`;
+    }
+  });
+  const lab={lack:'부족',over:'과다',ok:'적정'};
+  const chips=EL.map((e,i)=>{const c=cnt[i],st=c===0?'lack':c>=3?'over':'ok';
+    return `<div class="gchip"><i style="background:var(--${KEY[i]})"></i><b>${e.n}</b> ${c}개 · ${Math.round(c/total*100)}% <em class="${st}">${lab[st]}</em>${i===me?'<em class="me">나</em>':''}</div>`;}).join('');
+  const used={};cnt.forEach((c,i)=>{if(used[c]===undefined)used[c]=i;});
+  const SC=30/(SZ(8)+M);
+  const sizes=[0,1,2,3,4,5,6,7,8].map(c=>{
+    const r=SZ(c), hit=used[c]!==undefined, col=hit?'var(--'+KEY[used[c]]+')':'var(--sub)';
+    const body=c===0
+      ? `<circle r="${AX*SC*1.6}" fill="var(--card)" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 2"/>`
+      : `<path d="${gearPath(Math.round(2*r/M),r)}" transform="scale(${SC.toFixed(4)})" fill="${col}" fill-opacity="${hit?.9:.18}" stroke="${col}" stroke-width="${hit?1.2:2}" stroke-opacity="${hit?1:.6}"/>`;
+    return `<div class="gsz${hit?' on':''}"><svg viewBox="-32 -32 64 64" width="56" height="56">${body}</svg><span>${c}개</span></div>`;
+  }).join('');
+  const bt=`transform="translate(${f(ox)},${f(oy)})"`;
+  const defs=`<defs><radialGradient id="gshade" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs>`;
+  // 중앙: 오행 상생(바깥 오각형, 실선) · 상극(안쪽 별, 점선) 도형 — 기어가 커져도 겹치지 않는 크기로 맞춤
+  const HJ=['木','火','土','金','水'];
+  const Rfree=Math.min(...R.map(r=>RP-r-M-6)), Rd=Math.min(130,Math.max(Rfree,78)), Rn=Rd*0.7, nr=Rd*0.19;
+  const Q=[0,1,2,3,4].map(i=>({x:Rn*Math.cos((-162+72*i)*D),y:Rn*Math.sin((-162+72*i)*D)}));
+  const arrow=(a,b,cls,w,dash)=>{const dx=Q[b].x-Q[a].x,dy=Q[b].y-Q[a].y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
+    return `<line x1="${f(Q[a].x+ux*(nr+3))}" y1="${f(Q[a].y+uy*(nr+3))}" x2="${f(Q[b].x-ux*(nr+9))}" y2="${f(Q[b].y-uy*(nr+9))}" style="stroke:${cls}" stroke-width="${w}" ${dash?'stroke-dasharray="6 5"':''} stroke-linecap="round" marker-end="url(#${dash?'gaKe':'gaSheng'})"/>`;};
+  let cs='',cn='';
+  for(let i=0;i<5;i++){cs+=arrow(i,(i+1)%5,'var(--sub)',3,false);cn+=arrow(i,(i+2)%5,'var(--fire)',2.2,true);}
+  const nodes=EL.map((e,i)=>{const lack=cnt[i]===0, v='var(--'+KEY[i]+')';
+    return `<g transform="translate(${f(Q[i].x)},${f(Q[i].y)})">${i===me?`<circle r="${f(nr+6)}" fill="none" stroke="var(--gold)" stroke-width="3"/>`:''}
+      <circle r="${f(nr)}" fill="${lack?'var(--card)':v}" stroke="${v}" stroke-width="3" ${lack?'stroke-dasharray="5 4"':''}/>
+      <text y="${f(nr*0.42)}" text-anchor="middle" font-size="${f(nr*1.25)}" font-weight="800" fill="${lack?v:'#fff'}">${HJ[i]}</text></g>`;}).join('');
+  const center=`<g ${bt}>${Rfree<Rn+nr+12?`<circle r="${f(Rn+nr+12)}" fill="var(--card)" fill-opacity=".92" stroke="var(--line)" stroke-width="2"/>`:''}<defs>
+      <marker id="gaSheng" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,1L11,6L0,11z" style="fill:var(--sub)"/></marker>
+      <marker id="gaKe" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,1L11,6L0,11z" style="fill:var(--fire)"/></marker></defs>
+      ${cn}${cs}${nodes}</g>`;
+  return `<div class="gearwrap"><svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="오행 분포 기어·벨트 차트">${defs}${gears}${center}
+    <g ${bt} class="belt-sh">${belts.map((d,i)=>`<g><path d="${d}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="11" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="var(--sub)" stroke-opacity=".7" stroke-width="7" stroke-linejoin="round"/>
+    <path class="belt-dash" d="${d}" fill="none" style="stroke:${dk('var(--'+KEY[i]+')')}" stroke-opacity=".9" stroke-width="11" stroke-dasharray="3 13"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5" stroke-linejoin="round"/></g>`).join('')}</g>${hubs}</svg></div>
+    <div class="gchips">${chips}</div>
+    <div class="gsizes" aria-label="개수별 기어 크기 기준">${sizes}</div>
+    <div class="gleg"><span><svg width="40" height="12"><line x1="2" y1="6" x2="30" y2="6" style="stroke:var(--sub)" stroke-width="3" stroke-linecap="round"/><path d="M28,1L38,6L28,11z" style="fill:var(--sub)"/></svg>상생 (서로 키워 줌)</span><span><svg width="40" height="12"><line x1="2" y1="6" x2="30" y2="6" style="stroke:var(--fire)" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round"/><path d="M28,1L38,6L28,11z" style="fill:var(--fire)"/></svg>상극 (서로 눌러 줌)</span></div>
+    <p class="gnote">기어 크기(반지름·톱니 수) = 오행 개수에 정확히 비례해요. 2개 기어는 1개 기어의 2배, 4개 기어는 4배입니다 (위 기준표 · 색이 칠해진 칸이 내 사주에 있는 개수) · 목(왼쪽)부터 시계방향으로 화·토·금·수, 이웃한 기어끼리 각각 별도의 벨트로 이어져 돕니다 · 가운데 도형은 오행의 상생(바깥 실선)과 상극(안쪽 점선) · 금색 링과 나·일간 표시 = 내 일간의 오행 · 빛나는 기어 = 과다(3개 이상) · 기어 없는 축 = 부족(0개)</p>`;
+}
 const STEM_EL=i=>Math.floor(i/2);                       // 천간 → 오행
 const BR_EL=[4,2,0,0,2,1,1,2,3,3,2,4];                  // 지지 → 오행
 const TERMS=['입춘','경칩','청명','입하','망종','소서','입추','백로','한로','입동','대설','소한'];
@@ -498,7 +631,7 @@ function show(){
   const cnt=[0,0,0,0,0];
   P.forEach(p=>{if(p){cnt[STEM_EL(p[0])]++;cnt[BR_EL[p[1]]]++;}});
   const total=cnt.reduce((a,b)=>a+b,0);
-  $('bars').innerHTML=EL.map((e,i)=>`<div class="bar"><span class="n">${e.n}</span><div class="track"><div class="fill ${e.k}" style="width:${cnt[i]/total*100}%"></div></div><span class="v">${cnt[i]}개 · ${Math.round(cnt[i]/total*100)}%</span></div>`).join('');
+  $('bars').innerHTML=renderGears(cnt,STEM_EL(P[2][0]),STEM[P[2][0]][0]);
 
   // 부족/과다 설명
   let t='';
