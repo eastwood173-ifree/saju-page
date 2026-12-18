@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 사주 흐름 무료로 확인해 보세요</title>
+<style>
+  :root{--bg:#0b1020;--ink:#f4f1ea;--gold:#f0c75e}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:linear-gradient(#0b1020,#1c1233);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
+  .wrap{position:relative;width:min(1100px,100%);aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#000}
+  video{width:100%;height:100%;display:block}
+  /* 영상 속 주소 박스 위에 겹치는 클릭 영역 (마지막 장면에서 활성화) */
+  .hit{position:absolute;left:5.5%;width:89%;top:37.5%;height:14%;border-radius:999px;display:block;pointer-events:none;opacity:0;transition:opacity .3s;cursor:pointer}
+  .hit.on{pointer-events:auto;opacity:1;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,199,94,.55)}50%{box-shadow:0 0 0 14px rgba(240,199,94,0)}}
+  .cta{display:inline-block;padding:16px 34px;border-radius:999px;background:var(--gold);color:#14162a;font-weight:800;font-size:1.15rem;text-decoration:none;box-shadow:0 6px 20px rgba(240,199,94,.35)}
+  .cta:active{transform:scale(.98)}
+  .url{color:#aab2c8;font-size:.95rem;word-break:break-all;text-align:center}
+  .url a{color:var(--gold)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <video id="v" src="saju_30s_youtube.mp4" controls playsinline preload="metadata"></video>
+    <a id="hit" class="hit" href="https://eastwood173-ifree.github.io/saju-page" target="_blank" rel="noopener" aria-label="사주 페이지로 이동"></a>
+  </div>
+  <a class="cta" href="https://eastwood173-ifree.github.io/saju-page" target="_blank" rel="noopener">👉 내 사주 무료로 확인하기</a>
+  <div class="url"><a href="https://eastwood173-ifree.github.io/saju-page" target="_blank" rel="noopener">eastwood173-ifree.github.io/saju-page</a></div>
+<script>
+  const v=document.getElementById('v'), hit=document.getElementById('hit');
+  function sync(){ hit.classList.toggle('on', v.currentTime>=26.2); }
+  v.addEventListener('timeupdate',sync); v.addEventListener('seeked',sync); v.addEventListener('ended',sync);
+</script>
+</body>
+</html>
